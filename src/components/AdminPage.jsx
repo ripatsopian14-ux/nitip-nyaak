@@ -156,6 +156,8 @@ export default function AdminPage({
     }
   }
 
+  const storeStatus = getStoreStatus(store)
+
   const handleTogglePO = async () => {
     const isCurrentlyOpen = store.isOpen !== false
     if (isCurrentlyOpen) {
@@ -164,6 +166,37 @@ export default function AdminPage({
       }
     }
     await onUpdateStore({ ...store, isOpen: !isCurrentlyOpen })
+  }
+
+  const handleQuickReopenPO = async (daysOffset = 0) => {
+    const newDeliveryDate = formatDateIndo(getRelativeDateValue(daysOffset))
+    let targetTime = extractTimeValue(store.cutoffTime || '21:00')
+
+    if (daysOffset === 0) {
+      const now = new Date()
+      const [h, m] = targetTime.split(':').map(Number)
+      if ((now.getHours() * 60 + now.getMinutes()) >= (h * 60 + m)) {
+        targetTime = '23:00'
+      }
+    }
+
+    const prefix = daysOffset > 0 ? 'Besok, jam ' : 'Hari ini, jam '
+    const newCutoffTime = `${prefix}${targetTime} WIB`
+
+    await onUpdateStore({
+      ...store,
+      isOpen: true,
+      deliveryDate: newDeliveryDate,
+      cutoffTime: newCutoffTime
+    })
+
+    setFormData(prev => ({
+      ...prev,
+      deliveryDate: newDeliveryDate,
+      cutoffTime: newCutoffTime
+    }))
+    setSaveSuccessToast(true)
+    setTimeout(() => setSaveSuccessToast(false), 3000)
   }
 
   const handleProtectedExit = () => {
@@ -430,61 +463,94 @@ export default function AdminPage({
       {activeSubTab === 'setting' && (
         <div className="space-y-5">
           
-          {/* SAKLAR MANUAL BUKA / TUTUP PO */}
+          {/* SAKLAR MANUAL & AUTO-CLOSE STATUS PO */}
           <div className={`p-4 md:p-5 rounded-3xl border transition-all ${
-            store.isOpen !== false 
+            storeStatus.canOrder 
               ? 'bg-emerald-50/80 border-emerald-200/90 shadow-sm shadow-emerald-100/50' 
-              : 'bg-rose-50/80 border-rose-200/90 shadow-sm shadow-rose-100/50'
+              : storeStatus.isCutoffPassed
+                ? 'bg-amber-50/80 border-amber-200/90 shadow-sm shadow-amber-100/50'
+                : 'bg-rose-50/80 border-rose-200/90 shadow-sm shadow-rose-100/50'
           }`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className={`w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 shadow-sm ${
-                  store.isOpen !== false ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
+                  storeStatus.canOrder 
+                    ? 'bg-emerald-500 text-white' 
+                    : storeStatus.isCutoffPassed 
+                      ? 'bg-amber-500 text-white' 
+                      : 'bg-rose-500 text-white'
                 }`}>
-                  {store.isOpen !== false ? '🟢' : '🔴'}
+                  {storeStatus.canOrder ? '🟢' : storeStatus.isCutoffPassed ? '⏰' : '🔴'}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-black text-sm text-slate-900">
-                      Status Lapak: {store.isOpen !== false ? 'PO Sedang DIBUKA' : 'PO Sedang DITUTUP'}
+                      Status Lapak: {storeStatus.canOrder ? 'PO Sedang DIBUKA' : storeStatus.isCutoffPassed ? 'Otomatis Tutup (Lewat Jadwal)' : 'PO Sedang DITUTUP'}
                     </h4>
                     <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
-                      store.isOpen !== false 
+                      storeStatus.canOrder 
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-300/60' 
-                        : 'bg-rose-100 text-rose-800 border border-rose-300/60'
+                        : storeStatus.isCutoffPassed
+                          ? 'bg-amber-100 text-amber-800 border border-amber-300/60'
+                          : 'bg-rose-100 text-rose-800 border border-rose-300/60'
                     }`}>
-                      {store.isOpen !== false ? 'Menerima Pesanan' : 'Pesanan Dikunci'}
+                      {storeStatus.canOrder ? 'Menerima Pesanan' : storeStatus.label}
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    {store.isOpen !== false 
+                    {storeStatus.canOrder 
                       ? 'Pembeli bisa memilih menu dan checkout pesanan dengan lancar.' 
-                      : 'Pemesanan dikunci sementara. Pembeli hanya bisa melihat menu tanpa bisa memesan.'}
+                      : storeStatus.isCutoffPassed
+                        ? `Jadwal PO (${store.deliveryDate} • ${store.cutoffTime}) sudah terlewat. Buka lagi untuk hari ini atau besok!`
+                        : 'Pemesanan dikunci sementara. Pembeli hanya bisa melihat menu tanpa bisa memesan.'}
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleTogglePO}
-                className={`px-4 py-2.5 rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm bouncy-tap transition-all ${
-                  store.isOpen !== false
-                    ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
-                }`}
-              >
-                {store.isOpen !== false ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {storeStatus.isCutoffPassed ? (
                   <>
-                    <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                    <span>Tutup PO Sekarang</span>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickReopenPO(0)}
+                      className="px-4 py-2.5 rounded-2xl font-black text-xs flex items-center justify-center gap-1.5 shadow-sm bouncy-tap transition-all bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Buka Lagi Hari Ini</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickReopenPO(1)}
+                      className="px-3.5 py-2.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm bouncy-tap transition-all bg-white hover:bg-slate-50 text-slate-700 border border-slate-200"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-brand-600" />
+                      <span>Untuk Besok</span>
+                    </button>
                   </>
                 ) : (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-white"></span>
-                    <span>Buka PO Sekarang</span>
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleTogglePO}
+                    className={`px-4 py-2.5 rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm bouncy-tap transition-all ${
+                      store.isOpen !== false
+                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
+                    }`}
+                  >
+                    {store.isOpen !== false ? (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                        <span>Tutup PO Sekarang</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-white"></span>
+                        <span>Buka PO Sekarang</span>
+                      </>
+                    )}
+                  </button>
                 )}
-              </button>
+              </div>
             </div>
           </div>
 

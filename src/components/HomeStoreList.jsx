@@ -44,6 +44,8 @@ export default function HomeStoreList({
     return 0
   })
 
+  const openStoresCount = sortedFilteredStores.filter(s => getStoreStatus(s).canOrder).length
+
   return (
     <div className="space-y-6">
       
@@ -192,9 +194,13 @@ export default function HomeStoreList({
               <div>
                 <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-2">
                   <Store className="w-5 h-5 text-brand-600" />
-                  <span>Daftar Lapak Jastip yang Lagi Buka ({filteredStores.length})</span>
+                  <span>Daftar Lapak Jastip ({filteredStores.length})</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">Pilih salah satu lapak untuk jajan</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {openStoresCount > 0 
+                    ? `${openStoresCount} lapak sedang buka PO • Pilih salah satu untuk jajan`
+                    : 'Semua lapak saat ini sedang tutup / lewat jam pesan'}
+                </p>
               </div>
 
               <button
@@ -255,7 +261,7 @@ export default function HomeStoreList({
                   key={store.id} 
                   onClick={() => onSelectStore(store)}
                   className={`bg-white border rounded-3xl p-5 transition-all shadow-sm hover:shadow-md cursor-pointer group bouncy-tap flex flex-col justify-between space-y-4 ${
-                    status.canOrder ? 'border-slate-200/90 hover:border-brand-400' : 'border-slate-200/60 opacity-90'
+                    status.canOrder ? 'border-slate-200/90 hover:border-brand-400' : 'border-slate-200/70 opacity-75 hover:opacity-100 bg-slate-50/40'
                   }`}
                 >
                   <div className="space-y-3">
@@ -296,8 +302,10 @@ export default function HomeStoreList({
                     <span className="text-[11px] text-slate-400 font-medium">
                       {storeMenus.length} Menu Tersedia
                     </span>
-                    <div className="flex items-center gap-1 text-brand-700 font-extrabold group-hover:translate-x-1 transition-transform text-xs">
-                      <span>Buka Menu</span>
+                    <div className={`flex items-center gap-1 font-extrabold group-hover:translate-x-1 transition-transform text-xs ${
+                      status.canOrder ? 'text-brand-700' : 'text-slate-500'
+                    }`}>
+                      <span>{status.canOrder ? 'Buka Menu' : 'Lihat Menu (Tutup)'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </div>

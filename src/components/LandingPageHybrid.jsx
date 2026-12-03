@@ -42,6 +42,8 @@ export default function LandingPageHybrid({
     return 0
   })
 
+  const openStoresCount = sortedFilteredStores.filter(s => getStoreStatus(s).canOrder).length
+
   return (
     <div className="space-y-12 md:space-y-16">
       
@@ -127,9 +129,11 @@ export default function LandingPageHybrid({
       <section id="lapak-tersedia" className="space-y-6 pt-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/70 pb-4">
           <div>
-            <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Siap Dipesan</div>
+            <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
+              {openStoresCount > 0 ? `${openStoresCount} Lapak Buka PO` : 'Daftar Lapak'}
+            </div>
             <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-0.5">
-              <span>🏪</span> Lapak Jastip yang Lagi Buka ({filteredStores.length})
+              <span>🏪</span> Daftar Lapak Jastip ({filteredStores.length})
             </h2>
           </div>
 
@@ -164,7 +168,7 @@ export default function LandingPageHybrid({
                   key={store.id}
                   onClick={() => onSelectStore(store)}
                   className={`bg-white rounded-3xl p-5 border transition-all shadow-xs hover:shadow-lg cursor-pointer flex flex-col justify-between space-y-4 group bouncy-tap ${
-                    status.canOrder ? 'border-slate-200/90 hover:border-emerald-400' : 'border-slate-200/60 opacity-90'
+                    status.canOrder ? 'border-slate-200/90 hover:border-emerald-400' : 'border-slate-200/70 opacity-75 hover:opacity-100 bg-slate-50/40'
                   }`}
                 >
                   <div className="space-y-3">
@@ -204,8 +208,12 @@ export default function LandingPageHybrid({
                       </div>
                     </div>
 
-                    <button className="w-full bg-emerald-600 group-hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-2xl shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5">
-                      <span>Pilih Menu ({storeMenus.length})</span>
+                    <button className={`w-full text-white font-bold text-xs py-2.5 rounded-2xl shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5 ${
+                      status.canOrder 
+                        ? 'bg-emerald-600 group-hover:bg-emerald-700' 
+                        : 'bg-slate-400 group-hover:bg-slate-500'
+                    }`}>
+                      <span>{status.canOrder ? `Pilih Menu (${storeMenus.length})` : `Lihat Menu • PO Tutup`}</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </button>
                   </div>
